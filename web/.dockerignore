@@ -1,0 +1,10 @@
+# Keep local leftovers out of the image. Editor/backup copies can hold old
+# secrets (a local app.py.bak still has the pre-rotation values), and caches
+# are just noise.
+*.bak
+*.orig
+*.swp
+__pycache__/
+*.pyc
+.env
+.env.*

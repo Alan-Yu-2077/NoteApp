@@ -11,18 +11,17 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . /app
 
-# Create log / config / backup locations.
-# NOTE (flaw #6): these are world-readable/writable.
-RUN mkdir -p /var/log/notesapp /app/backups \
-    && printf 'DB_PASSWORD=notesapp_pg_pw_2024\nJWT_SECRET=s3cr3t\n' > /app/config.env \
-    && printf '%s\n' '-- nightly dump of users table' \
-        'admin:admin123:admin' 'prof.turing:teach123:teacher' > /app/backups/users_backup.sql \
-    && touch /var/log/notesapp/app.log \
-    && chmod -R 0777 /var/log/notesapp /app/backups \
-    && chmod 0666 /app/config.env
+# Fix #6 (Class 12): no secrets baked into the image, no world-writable files.
+# - Secrets come only from the environment (.env via docker-compose.yml). The
+#   old /app/config.env (DB password + JWT secret, 0666) and the plain-text
+#   /app/backups/users_backup.sql (0777) are gone: the app read neither.
+# - The code in /app stays owned by root, so the app user cannot rewrite it.
+# - The only writable path is the log, and only for notesapp (0750 / 0640).
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin notesapp \
+    && install -d -o notesapp -g notesapp -m 0750 /var/log/notesapp \
+    && install -o notesapp -g notesapp -m 0640 /dev/null /var/log/notesapp/app.log
 
 # Run as an unprivileged user, so code execution in the app does not mean root.
-RUN useradd --system --no-create-home notesapp
 USER notesapp
 
 EXPOSE 5000

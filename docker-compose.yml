@@ -4,12 +4,16 @@ services:
     environment:
       POSTGRES_DB: notesapp
       POSTGRES_USER: notesapp
-      POSTGRES_PASSWORD: notesapp_pg_pw_2024
+      # Real password lives in .env (git-ignored). The old hard-coded value is in
+      # git history, so it is public and has been rotated (Class 12). The image
+      # only applies this when it first creates the volume: rotate a live
+      # database with ./db/rotate_db_password.sh.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    ports:
-      - "5432:5432"
+    # No published port: only the web service on the compose network talks to
+    # the database, so it is not reachable from the host or the LAN.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U notesapp -d notesapp"]
       interval: 3s
@@ -22,11 +26,13 @@ services:
       DB_HOST: db
       DB_NAME: notesapp
       DB_USER: notesapp
-      POSTGRES_PASSWORD: notesapp_pg_pw_2024
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
       # Real secret lives in .env (git-ignored), never in this file: a 256-bit
       # random value, no weak default (fix #4.3). See .env.example.
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
-      SECRET_KEY: dev-session-key
+      # Flask session key (signs the session cookie, which holds the CSRF token).
+      # The old "dev-session-key" is in git history: rotated, now from .env.
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env (see .env.example)}
       # Real keys live in .env (git-ignored), never in this file. See .env.example.
       # AES-256-GCM key for notes.comment (lab 03).
       COMMENT_KEY: ${COMMENT_KEY:?set COMMENT_KEY in .env (see .env.example)}

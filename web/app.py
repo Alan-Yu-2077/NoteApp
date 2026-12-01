@@ -32,7 +32,9 @@ from argon2.exceptions import VerifyMismatchError, InvalidHash
 DB_HOST = os.environ.get("DB_HOST", "db")
 DB_NAME = os.environ.get("DB_NAME", "notesapp")
 DB_USER = os.environ.get("DB_USER", "notesapp")
-DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "notesapp_pg_pw_2024")
+# Class 12: no default. The old hard-coded password is in git history, so it is
+# public; the real one comes only from .env (via docker-compose.yml).
+DB_PASSWORD = os.environ["POSTGRES_PASSWORD"]
 # Fix #4.3 (long random secret): no weak default. A short/guessable secret
 # lets anyone forge a valid HS256 signature (we cracked "s3cr3t" offline), so
 # the app refuses to start without a long JWT_SECRET. Generate 256 bits with:
@@ -40,7 +42,11 @@ DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "notesapp_pg_pw_2024")
 JWT_SECRET = os.environ["JWT_SECRET"]
 if len(JWT_SECRET) < 32:
     raise RuntimeError("JWT_SECRET must be at least 32 characters (use a 256-bit random value)")
-SECRET_KEY = os.environ.get("SECRET_KEY", "dev-session-key")
+# Class 12: the Flask session key signs the session cookie (and so the CSRF
+# token in it). "dev-session-key" is in git history: no default, require 256 bits.
+SECRET_KEY = os.environ["SECRET_KEY"]
+if len(SECRET_KEY) < 32:
+    raise RuntimeError("SECRET_KEY must be at least 32 characters (use a 256-bit random value)")
 # AES-256 key for the notes.comment column (base64 of 32 random bytes). No
 # default on purpose: without the key the app must not start.
 COMMENT_KEY = base64.b64decode(os.environ["COMMENT_KEY"])
